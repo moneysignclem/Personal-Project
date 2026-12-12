@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clement Joubert, technical support and SQL</title>
+<meta name="claude:search" content="Personal portfolio of a Cape Town technical support analyst moving into backend work. Shows a career history, work experience, anonymised support cases, three projects with live in-browser demos (SQL lab, ETL pipeline, grocery price explorer), learning and contact links. Clean light grey-green design.">
+<meta name="description" content="Clement Joubert is a technical support analyst in Cape Town who works with SQL on live financial systems and builds data and web projects on the side.">
+<meta property="og:title" content="Clement Joubert">
+<meta property="og:description" content="Technical support on live financial systems, moving toward backend work. Cape Town.">
+<meta property="og:image" content="assets/clement.jpg">
+<meta name="theme-color" content="#f2f4f1">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="#top">Clement Joubert</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#work">Work</a>
+      <a href="#cases">Cases</a>
+      <a href="#projects">Projects</a>
+      <a class="hide-sm" href="#learning">Learning</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Clement<br>Joubert</h1>
+      <p class="lede">I'm the person who gets called in when something breaks on a live system. These days that mostly means running SQL against production finance data, writing clear notes for engineering, and getting the client a straight answer. I'm now moving closer to the code itself.</p>
+      <div class="actions">
+        <a class="btn solid" href="#projects">Try the projects</a>
+        <a class="btn" href="assets/clement-joubert-cv.pdf" download>Download CV</a>
+      </div>
+      <p class="meta-line">Based in Cape Town and open to relocating. You can also find me on <a href="https://www.linkedin.com/in/clement-joubert-7029a3244">LinkedIn</a> and <a href="https://github.com/moneysignclem">GitHub</a>.</p>
+    </div>
+
+    <aside class="log" aria-label="Career history">
+      <div class="log-title"><strong>Career history</strong><span>5 years</span></div>
+      <ol>
+        <li class="next"><span class="when">Jan 2027</span><span class="what">Technical Support Developer</span><br><span class="where">Fintech, Stellenbosch</span></li>
+        <li><span class="when">Jul 2026 – now</span><span class="what">Application Support Analyst, SQL</span><br><span class="where">MRI Software</span></li>
+        <li><span class="when">Jun 2025 – Jul 2026</span><span class="what">Software Support Analyst</span><br><span class="where">MRI Software</span></li>
+        <li><span class="when">Sep 2022 – Jun 2025</span><span class="what">Technical Specialist, Alexa &amp; Echo</span><br><span class="where">Amazon</span></li>
+        <li><span class="when">Jul 2021 – Sep 2022</span><span class="what">Customer Service, UK accounts</span><br><span class="where">Capita</span></li>
+      </ol>
+      <p class="log-foot">Every move has taken me a step closer to the systems behind the support desk.</p>
+    </aside>
+  </div>
+</section>
+
+<section id="work">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Work</h2>
+      <p>What I actually do day to day, without the job-ad language.</p>
+    </div>
+
+    <article class="job">
+      <div>
+        <h3>Application Support Analyst</h3>
+        <div class="co">MRI Software, Cape Town</div>
+        <div class="dates">Jun 2025 – Jan 2027</div>
+      </div>
+      <ul>
+        <li>Investigate and fix data problems in general ledger, accounts payable and bank reconciliation modules. I query live and test databases daily and run reviewed UPDATE and DELETE scripts to correct entries at the source.</li>
+        <li>Own cases end to end under SLA. That means logging, investigating, escalating to engineering, product or infrastructure when it's beyond second line, and keeping the client updated until it's closed.</li>
+        <li>Write escalations that developers can act on straight away, covering the issue, the error, what's been tried and evidence.</li>
+        <li>Take part in UAT, write SOPs for second-line issues, run training sessions for the team and trained a new colleague on the queue.</li>
+        <li>Promoted from Software Support Analyst to the SQL-focused application role in July 2026.</li>
+      </ul>
+    </article>
+
+    <article class="job">
+      <div>
+        <h3>Technical Specialist</h3>
+        <div class="co">Amazon, Alexa &amp; Echo devices</div>
+        <div class="dates">Sep 2022 – Jun 2025</div>
+      </div>
+      <ul>
+        <li>Diagnosed hardware, software and network problems across the Echo range and escalated recurring bugs to the software teams with enough detail to reproduce them.</li>
+        <li>Built a standard diagnostic checklist that the whole team adopted, which cut down on unnecessary transfers.</li>
+        <li>Coached newer associates and put together templates and troubleshooting guides the team used every day.</li>
+        <li>Completed Amazon's SDE mentorship programme in my own time, doing guided project work in Java, AWS and React.</li>
+      </ul>
+    </article>
+
+    <article class="job">
+      <div>
+        <h3>Customer Service Representative</h3>
+        <div class="co">Capita, UK retail and utility accounts</div>
+        <div class="dates">Jul 2021 – Sep 2022</div>
+      </div>
+      <ul>
+        <li>Handled high-volume orders, returns and billing disputes. Used SAP for utility billing and logged emergency field-engineer jobs under strict SLAs.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section id="cases">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Cases</h2>
+      <p>A few real problems I've worked on. I've left out client names, companies and any identifying details.</p>
+    </div>
+
+    <div class="cases">
+      <article class="case">
+        <div class="case-top"><span class="case-id">Finance data</span><span class="status">Resolved</span></div>
+        <div class="case-body">
+          <h3>A ledger that wouldn't balance at month-end</h3>
+          <div class="case-cols">
+            <div><h4>Problem</h4><p>A finance team couldn't close their period because the general ledger was out of balance, and they couldn't see why from the front end.</p></div>
+            <div><h4>What I did</h4><p>Traced the transactions with SQL on a test copy first, found the entries causing the gap, then wrote and checked a correction script before running it on live data.</p></div>
+            <div><h4>Result</h4><p>The ledger balanced and the period could close. I logged the fix and steps so the next person seeing the same pattern could fix it faster.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="case">
+        <div class="case-top"><span class="case-id">Integration</span><span class="status">Resolved</span></div>
+        <div class="case-body">
+          <h3>Documents not filing through a third-party integration</h3>
+          <div class="case-cols">
+            <div><h4>Problem</h4><p>Documents sent from the housing system weren't arriving in the client's document management system, and nobody was sure which side was failing.</p></div>
+            <div><h4>What I did</h4><p>Ruled out configuration on our side, gathered the error messages and logs, and wrote a short escalation for the developers explaining what had been checked and what hadn't changed.</p></div>
+            <div><h4>Result</h4><p>Engineering could start straight from the evidence instead of re-investigating. I kept the client updated through to the fix.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="case">
+        <div class="case-top"><span class="case-id">Process</span><span class="status">Resolved</span></div>
+        <div class="case-body">
+          <h3>Too many calls transferred for the wrong reason</h3>
+          <div class="case-cols">
+            <div><h4>Problem</h4><p>Device issues were being passed to other teams before the basics had been checked, which slowed things down for customers.</p></div>
+            <div><h4>What I did</h4><p>Wrote a step-by-step diagnostic checklist based on the issues I was seeing most and shared it with the team.</p></div>
+            <div><h4>Result</h4><p>The team adopted it as standard, and unnecessary transfers dropped.</p></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="projects">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Projects</h2>
+      <p>Three you can try right here in the browser. You don't need to sign in or set anything up.</p>
+    </div>
+
+    <div class="projects">
+      <article class="project">
+        <div class="project-info">
+          <h3>SneakerData SQL Lab</h3>
+          <p>A sneaker store database with four related tables. You can run my report queries (joins, CTEs and window functions) or write your own. A real SQLite engine runs in your browser, so the results are live.</p>
+          <ul class="stack"><li>SQL</li><li>SQLite (WASM)</li><li>JavaScript</li><li>TypeScript &amp; React (original)</li></ul>
+          <div class="actions">
+            <a class="btn solid" href="demos/sql-lab.html">Open the demo</a>
+            <a class="btn" href="https://github.com/moneysignclem/Modern-AI-Innovation">Code</a>
+          </div>
+        </div>
+        <div class="project-peek" aria-hidden="true">
+<div><span class="k">WITH</span> SizeSales <span class="k">AS</span> (</div>
+<div>&nbsp;&nbsp;<span class="k">SELECT</span> s.size, <span class="k">SUM</span>(oi.quantity) total_sold</div>
+<div>&nbsp;&nbsp;<span class="k">FROM</span> shoes s <span class="k">JOIN</span> order_items oi</div>
+<div>&nbsp;&nbsp;<span class="k">GROUP BY</span> s.size)</div>
+<div><span class="k">SELECT</span> size, <span class="k">RANK</span>() <span class="k">OVER</span> (</div>
+<div>&nbsp;&nbsp;<span class="k">ORDER BY</span> total_sold <span class="k">DESC</span>)</div>
+<div><span class="k">FROM</span> SizeSales <span class="k">LIMIT</span> <span class="n">10</span>;</div>
+        </div>
+      </article>
+
+      <article class="project">
+        <div class="project-info">
+          <h3>DataStream ETL</h3>
+          <p>A sales pipeline that generates messy raw orders, cleans them, loads them into a reporting table and charts the result. Run it step by step and watch the log, the same way you'd follow a job in production.</p>
+          <ul class="stack"><li>Python</li><li>Pandas</li><li>Flask</li><li>SQLite</li><li>Chart.js</li></ul>
+          <div class="actions">
+            <a class="btn solid" href="demos/etl.html">Open the demo</a>
+            <a class="btn" href="https://github.com/moneysignclem/Data-Stream">Code</a>
+          </div>
+        </div>
+        <div class="project-peek" aria-hidden="true">
+<div><span class="c">[INFO]  Ingestion</span>&nbsp;&nbsp; read 1,000 rows</div>
+<div><span class="n">[WARN]  Transform</span>&nbsp;&nbsp; 37 missing values found</div>
+<div><span class="c">[INFO]  Transform</span>&nbsp;&nbsp; dates parsed, 12 dropped</div>
+<div><span class="c">[INFO]  Transform</span>&nbsp;&nbsp; columns to snake_case</div>
+<div><span class="k">[INFO]  Loading</span>&nbsp;&nbsp;&nbsp;&nbsp; 988 rows → sales_clean</div>
+<div><span class="k">[DONE]</span>&nbsp;&nbsp; pipeline finished in 0.4s</div>
+        </div>
+      </article>
+
+      <article class="project">
+        <div class="project-info">
+          <h3>RetailAI price explorer</h3>
+          <p>My scraper collected over 500 frozen-food listings from three South African supermarkets. This lets you search that snapshot, compare retailers and sort by price per unit to find the actual best deal.</p>
+          <ul class="stack"><li>Python</li><li>Playwright</li><li>FastAPI</li><li>PostgreSQL</li><li>React</li><li>Gemini API</li></ul>
+          <div class="actions">
+            <a class="btn solid" href="demos/retail.html">Open the demo</a>
+            <a class="btn" href="https://github.com/moneysignclem/AA-Web-Scraper">Code</a>
+          </div>
+        </div>
+        <div class="project-peek" aria-hidden="true">
+<div><span class="c"># one row from the scraper</span></div>
+<div>product&nbsp;&nbsp;: <span class="n">"McCain Fry Chips 2kg"</span></div>
+<div>retailer : <span class="n">"Pick n Pay"</span></div>
+<div>price&nbsp;&nbsp;&nbsp;&nbsp;: <span class="k">R 84.99</span></div>
+<div>per_unit : <span class="k">R 42.49 / kg</span></div>
+<div>status&nbsp;&nbsp;&nbsp;: <span class="k">Verified</span></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="repos">
+      <h3>More on GitHub</h3>
+      <ul class="repo-list">
+        <li><span class="r-name">The Campaign</span><span class="r-desc">Django, authentication, Docker and Sphinx docs. A community voting site and my final bootcamp capstone, with tests I added afterwards.</span><a href="https://github.com/moneysignclem/the-campaign">View repo</a></li>
+        <li><span class="r-name">Bootcamp work</span><span class="r-desc">Everything else from my HyperionDev bootcamp, grouped by skill: Python, OOP, SQL, algorithms, Bootstrap, NLP with spaCy, and Docker.</span><a href="https://github.com/moneysignclem/software-engineering-bootcamp">View repo</a></li>
+        <li><span class="r-name">Shoe Inventory</span><span class="r-desc">Python and OOP. A command-line stock app that loads stock from a file into objects, restocks the lowest item and works out what each item is worth. My bootcamp OOP capstone.</span><a href="https://github.com/moneysignclem/Shoe-Inventory">View repo</a></li>
+        <li><span class="r-name">eBookstore</span><span class="r-desc">Python and SQLite. Add, update, delete and search books, using parameterised queries throughout. My bootcamp database capstone.</span><a href="https://github.com/moneysignclem/ebookstore-sqlite">View repo</a></li>
+        <li><span class="r-name">Task Manager</span><span class="r-desc">Python and file handling. A team task tracker with login, admin-only actions and stats. The README says honestly what I'd fix, starting with hashing the passwords.</span><a href="https://github.com/moneysignclem/task-manager">View repo</a></li>
+        <li><span class="r-name">Shakes and Cakes</span><span class="r-desc">A React and TypeScript ordering site for a dessert café, with a menu grid, reviews and a built-in assistant. Deployed on Google Cloud Run.</span><a href="https://github.com/moneysignclem/Shakes-and-Cakes">View repo</a></li>
+        <li><span class="r-name">Investment calculator</span><span class="r-desc">An Angular app that projects returns year by year. I'm building it as part of my Angular course.</span><span class="status open">In progress</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="learning">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Learning</h2>
+      <p>I don't have a computer science degree. I've built my skills through these programmes and certifications, and by working on real systems.</p>
+    </div>
+    <div class="learn-grid">
+      <ul class="learn-list">
+        <li><span>Software Engineering Bootcamp, 95% aggregate</span><span class="who">HyperionDev</span></li>
+        <li><span>SDE Mentorship Programme</span><span class="who">Amazon</span></li>
+        <li><span>OCI Generative AI Professional</span><span class="who">Oracle, 2025</span></li>
+        <li><span>OCI DevOps Professional</span><span class="who">Oracle, 2025</span></li>
+        <li><span>OCI AI Foundations Associate</span><span class="who">Oracle, 2025</span></li>
+        <li><span>5-Day AI Agents Intensive</span><span class="who">Google &amp; Kaggle</span></li>
+        <li><span>Foundations and Full Stack JavaScript</span><span class="who">The Odin Project</span></li>
+        <li><span>Responsive web and JavaScript courses</span><span class="who">freeCodeCamp</span></li>
+        <li><span>Angular, the complete guide<span class="badge">In progress</span></span><span class="who">Udemy</span></li>
+      </ul>
+      <div class="skills">
+        <div><h4>Daily at work</h4><p>SQL on live and test databases, case management under SLA, UAT, escalation write-ups, SOPs and knowledge base articles, Salesforce.</p></div>
+        <div><h4>Backend and data</h4><p>Python, Pandas, Flask, FastAPI, Node.js and Express, PostgreSQL, SQLite, REST APIs.</p></div>
+        <div><h4>Frontend</h4><p>JavaScript, TypeScript, React, HTML and CSS. I'm learning Angular now.</p></div>
+        <div><h4>Tools</h4><p>Git, Docker, Playwright, the Gemini API, Oracle Cloud, Vercel.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap about-grid">
+    <img src="assets/clement.jpg" alt="Clement Joubert" width="400" height="400">
+    <div>
+      <h2 style="margin-bottom:1.25rem">About</h2>
+      <p>I'm from Namibia and live in Cape Town. I started on phones at Capita, moved into technical support at Amazon, and now work on finance systems at MRI. Along the way I taught myself to code through bootcamps and courses in the evenings.</p>
+      <p>Support has taught me how software fails in the real world, and how much a clear explanation helps whoever has to fix it. I want to keep that, and spend more of my time building and fixing the backend myself.</p>
+      <p>Off the clock I knit. It's a good way to reset after a long day of debugging.</p>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="contact">
+  <div class="wrap">
+    <h2>Got a problem that needs someone patient?</h2>
+    <p class="lede">The best way to reach me is by email. I usually reply within a couple of days.</p>
+    <div class="contact-links">
+      <a class="btn solid" href="mailto:joubertclement104@gmail.com">joubertclement104@gmail.com</a>
+      <a class="btn" href="https://www.linkedin.com/in/clement-joubert-7029a3244">LinkedIn</a>
+      <a class="btn" href="https://github.com/moneysignclem">GitHub</a>
+      <a class="btn" href="assets/clement-joubert-cv.pdf" download>CV (PDF)</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Clement Joubert, Cape Town</span>
+    <a href="#top">Back to top</a>
+  </div>
+</footer>
+</body>
+</html>

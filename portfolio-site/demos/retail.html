@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetailAI price explorer, Clement Joubert</title>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap"><a class="brand" href="../index.html">Clement Joubert</a><nav class="site-nav" aria-label="Main"><a href="../index.html#projects">All projects</a><a href="https://github.com/moneysignclem/AA-Web-Scraper">Code</a></nav></div></header>
+
+<main>
+<div class="demo-head"><div class="wrap">
+  <a class="back" href="../index.html#projects">Back to projects</a>
+  <h1>RetailAI price explorer</h1>
+  <p class="lede">These are frozen-food listings my scraper collected from Checkers, Shoprite and Pick n Pay. Search for a product, filter by store, and sort by price per kg to see which pack is actually the better deal.</p>
+  <p class="honest">This is a fixed snapshot from February 2026, so prices will have changed since then. The full app scrapes live with Playwright, uses Gemini to tidy product names and categories, and serves the results through a FastAPI backend. That needs a server and API keys, so this page reads the saved results instead. A few items have the wrong category (for example, sauce sachets marked as frozen). That's a real limitation of the scraper that I still need to fix.</p>
+</div></div>
+
+<div class="demo-body"><div class="wrap stack-v">
+  <div class="panel panel-pad">
+    <div class="controls">
+      <label>Search products<input id="q" type="search" placeholder="Try chips, pizza or peas" autocomplete="off"></label>
+      <label>Store<select id="store"><option value="">All stores</option></select></label>
+      <label>Brand<select id="brand"><option value="">All brands</option></select></label>
+      <label>Sort by<select id="sort">
+        <option value="ppu">Price per kg or L, lowest first</option>
+        <option value="price">Price, lowest first</option>
+        <option value="-price">Price, highest first</option>
+        <option value="name">Name, A to Z</option>
+      </select></label>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="s-count">–</b><span>Listings shown</span></div>
+    <div class="stat"><b id="s-avg">–</b><span>Average price</span></div>
+    <div class="stat"><b id="s-best">–</b><span id="s-best-l">Best price per kg</span></div>
+    <div class="stat"><b id="s-brands">–</b><span>Brands</span></div>
+  </div>
+
+  <div class="two">
+    <div class="panel"><div class="panel-head">Median price per kg by store <span class="sub">for the current filter</span></div><div class="panel-pad"><div class="chart-box"><canvas id="c-store" aria-label="Median price per kg by store"></canvas></div></div></div>
+    <div class="panel"><div class="panel-head">Listings by store <span class="sub">for the current filter</span></div><div class="panel-pad"><div class="chart-box"><canvas id="c-count" aria-label="Number of listings by store"></canvas></div></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Listings <span class="sub" id="shown"></span></div>
+    <div class="table-wrap" id="results"><p class="empty">Loading the snapshot…</p></div>
+  </div>
+</div></div>
+</main>
+
+<script src="../vendor/chart.umd.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const R = n => 'R ' + n.toFixed(2);
+const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let rows = [], charts = {};
+const STORES = ['Checkers', 'Shoprite', 'Pick n Pay'];
+
+function median(a) { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase(), st = $('#store').value, br = $('#brand').value, so = $('#sort').value;
+  let out = rows.filter(r => (!q || r.name.toLowerCase().includes(q)) && (!st || r.store === st) && (!br || r.brand === br));
+  const by = {
+    ppu: (a, b) => (a.ppu ?? 1e9) - (b.ppu ?? 1e9),
+    price: (a, b) => a.price - b.price,
+    '-price': (a, b) => b.price - a.price,
+    name: (a, b) => a.name.localeCompare(b.name)
+  }[so];
+  return out.sort(by);
+}
+
+function chart(id, labels, data, fmt) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: '#1e6b47', borderRadius: 3, maxBarThickness: 56 }] },
+    options: { maintainAspectRatio: false, animation: { duration: 250 }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw) } } },
+      scales: { y: { beginAtZero: true, grid: { color: '#e3e8e4' }, ticks: { callback: v => fmt(v) } }, x: { grid: { display: false }, ticks: { color: '#18211d' } } } }
+  });
+}
+
+function render() {
+  const list = filtered();
+  const withPpu = list.filter(r => r.ppu);
+  $('#s-count').textContent = list.length;
+  $('#s-avg').textContent = list.length ? R(list.reduce((a, r) => a + r.price, 0) / list.length) : '–';
+  const best = withPpu.reduce((b, r) => !b || r.ppu < b.ppu ? r : b, null);
+  $('#s-best').textContent = best ? R(best.ppu) : '–';
+  $('#s-best-l').textContent = best ? `Best per kg: ${best.store}` : 'Best price per kg';
+  $('#s-brands').textContent = new Set(list.map(r => r.brand)).size;
+  $('#shown').textContent = list.length > 200 ? 'showing the first 200, narrow the search to see more' : '';
+
+  const stores = STORES.filter(s => list.some(r => r.store === s));
+  chart('#c-store', stores, stores.map(s => +median(withPpu.filter(r => r.store === s).map(r => r.ppu)).toFixed(2)), v => 'R ' + v);
+  chart('#c-count', stores, stores.map(s => list.filter(r => r.store === s).length), v => v);
+
+  if (!list.length) { $('#results').innerHTML = '<p class="empty">No listings match. Try a shorter search word or set the store to All stores.</p>'; return; }
+  $('#results').innerHTML = `<table><thead><tr><th scope="col">Product</th><th scope="col">Store</th><th scope="col">Brand</th><th scope="col">Size</th><th class="num" scope="col">Price</th><th class="num" scope="col">Per kg or L</th></tr></thead><tbody>${
+    list.slice(0, 200).map(r => `<tr${best && r === best ? ' style="background:var(--resolved-soft)"' : ''}><td style="white-space:normal;min-width:16rem">${esc(r.name)}</td><td>${r.store}</td><td>${esc(r.brand)}</td><td>${esc(r.size)}</td><td class="num">${R(r.price)}</td><td class="num">${r.ppu ? R(r.ppu) : '<span style="color:var(--muted)">n/a</span>'}</td></tr>`).join('')
+  }</tbody></table>`;
+}
+
+Chart.defaults.font.family = 'Schibsted Grotesk, system-ui, sans-serif';
+Chart.defaults.color = '#56625c';
+
+fetch('../data/retail.json').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => {
+  rows = d.rows.map(([name, brand, price, ppu, size, store]) => ({ name, brand: brand === 'nan' ? 'Unbranded' : brand, price, ppu: ppu || null, size, store }));
+  STORES.forEach(s => $('#store').insertAdjacentHTML('beforeend', `<option>${s}</option>`));
+  const counts = {}; rows.forEach(r => counts[r.brand] = (counts[r.brand] || 0) + 1);
+  Object.keys(counts).sort((a, b) => a.localeCompare(b)).forEach(b => $('#brand').insertAdjacentHTML('beforeend', `<option value="${esc(b)}">${esc(b)} (${counts[b]})</option>`));
+  ['#q', '#store', '#brand', '#sort'].forEach(s => $(s).addEventListener('input', render));
+  render();
+}).catch(() => { $('#results').innerHTML = '<p class="empty">The snapshot file could not be loaded. Refresh the page to try again.</p>'; });
+</script>
+</body>
+</html>

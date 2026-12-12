@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataStream ETL, Clement Joubert</title>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap"><a class="brand" href="../index.html">Clement Joubert</a><nav class="site-nav" aria-label="Main"><a href="../index.html#projects">All projects</a><a href="https://github.com/moneysignclem/Data-Stream">Code</a></nav></div></header>
+
+<main>
+<div class="demo-head"><div class="wrap">
+  <a class="back" href="../index.html#projects">Back to projects</a>
+  <h1>DataStream ETL</h1>
+  <p class="lede">This pipeline takes raw sales orders, cleans them and loads them into a reporting table. Choose how much bad data to feed in, then run it one step at a time or all at once.</p>
+  <p class="honest">In the repo, the pipeline runs in Python with Pandas, Flask and SQLite. Here it's ported to JavaScript so it runs in your browser, with the same steps and log format. I've also added deliberately messy rows, like missing values, bad dates and inconsistent product names, so the cleaning step has real work to do.</p>
+</div></div>
+
+<div class="demo-body"><div class="wrap stack-v">
+  <div class="panel panel-pad">
+    <div class="controls">
+      <label>Rows to generate
+        <select id="rows"><option>250</option><option selected>1000</option><option>5000</option></select>
+      </label>
+      <label>Bad data
+        <select id="mess"><option value="0">None</option><option value="0.05" selected>About 5%</option><option value="0.15">About 15%</option><option value="0.3">About 30%</option></select>
+      </label>
+      <button class="btn" id="step">Run next step</button>
+      <button class="btn solid" id="all">Run whole pipeline</button>
+      <button class="btn" id="reset">Reset</button>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <div class="panel-head">Pipeline</div>
+      <ol class="steps" id="steps">
+        <li><span>Extract<small>Generate and read the raw CSV</small></span><span class="tag" hidden>done</span></li>
+        <li><span>Validate<small>Count missing and invalid values</small></span><span class="tag" hidden>done</span></li>
+        <li><span>Transform<small>Clean, standardise and recalculate</small></span><span class="tag" hidden>done</span></li>
+        <li><span>Load<small>Write to the sales_clean table</small></span><span class="tag" hidden>done</span></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <div class="panel-head">Log <span class="sub">etl/logs/pipeline.log</span></div>
+      <pre class="logbox" id="log" aria-live="polite"></pre>
+    </div>
+  </div>
+
+  <div class="stats" id="stats">
+    <div class="stat"><b id="s-raw">–</b><span>Raw rows read</span></div>
+    <div class="stat"><b id="s-fixed">–</b><span>Values fixed</span></div>
+    <div class="stat"><b id="s-dropped">–</b><span>Rows dropped</span></div>
+    <div class="stat"><b id="s-rev">–</b><span>Clean revenue</span></div>
+  </div>
+
+  <div class="two">
+    <div class="panel"><div class="panel-head">Revenue by region</div><div class="panel-pad"><div class="chart-box"><canvas id="c-region" aria-label="Revenue by region chart"></canvas></div></div></div>
+    <div class="panel"><div class="panel-head">Revenue by product</div><div class="panel-pad"><div class="chart-box"><canvas id="c-product" aria-label="Revenue by product chart"></canvas></div></div></div>
+  </div>
+
+  <div class="two">
+    <div class="panel"><div class="panel-head">Raw input <span class="sub" id="raw-sub">first 8 rows</span></div><div class="table-wrap" id="t-raw"><p class="empty">Run the Extract step to see the raw data.</p></div></div>
+    <div class="panel"><div class="panel-head">sales_clean <span class="sub">first 8 rows</span></div><div class="table-wrap" id="t-clean"><p class="empty">Run the Load step to see the clean table.</p></div></div>
+  </div>
+</div></div>
+</main>
+
+<script src="../vendor/chart.umd.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const PRODUCTS = ['Product A', 'Product B', 'Product C', 'Total Package', 'Service Pack', 'Upgrade'];
+const REGIONS = ['North', 'South', 'East', 'West'];
+const money = n => 'R ' + Math.round(n).toLocaleString('en-ZA');
+let stage = 0, raw = [], clean = [], issues = {}, fixed = 0, dropped = 0, t0 = 0, charts = {};
+
+// seeded random so the same settings give the same data
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
+
+function log(level, mod, text) {
+  const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const cls = level === 'WARNING' ? 'w' : level === 'ERROR' ? 'e' : level === 'DONE' ? 'd' : '';
+  $('#log').insertAdjacentHTML('beforeend', `<span class="${cls}">${ts} - ${mod.padEnd(14)} - ${level.padEnd(7)} - ${text}</span>\n`);
+  $('#log').scrollTop = 1e9;
+}
+
+function table(el, rows) {
+  if (!rows.length) return;
+  const cols = Object.keys(rows[0]);
+  el.innerHTML = `<table><thead><tr>${cols.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 8).map(r => `<tr>${cols.map(c => {
+    const v = r[c]; const bad = v === '' || v === null || v === 'N/A';
+    return `<td style="${bad ? 'color:#a3321e' : ''}">${bad ? (v === '' || v === null ? 'empty' : v) : v}</td>`;
+  }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+function extract() {
+  const n = +$('#rows').value, mess = +$('#mess').value, r = rng(n * 7 + Math.round(mess * 100));
+  const pick = a => a[Math.floor(r() * a.length)];
+  raw = [];
+  const start = new Date(2026, 0, 1).getTime();
+  for (let i = 0; i < n; i++) {
+    const qty = 1 + Math.floor(r() * 20), price = +(10 + r() * 490).toFixed(2);
+    let row = {
+      'Order Date': new Date(start + Math.floor(r() * 330) * 864e5).toISOString().slice(0, 10),
+      'Product': pick(PRODUCTS), 'Region': pick(REGIONS),
+      'Quantity': qty, 'Unit Price': price, 'Total Sales': +(qty * price).toFixed(2)
+    };
+    if (r() < mess) {
+      const kind = Math.floor(r() * 5);
+      if (kind === 0) row['Order Date'] = pick(['', 'N/A', '31/02/2026', 'yesterday']);
+      if (kind === 1) row['Product'] = pick([row['Product'].toUpperCase(), ' ' + row['Product'].toLowerCase() + ' ']);
+      if (kind === 2) row['Region'] = '';
+      if (kind === 3) row['Total Sales'] = '';
+      if (kind === 4) row['Quantity'] = -row['Quantity'];
+    }
+    raw.push(row);
+  }
+  t0 = performance.now();
+  log('INFO', 'Ingestion', `Generating mock data: raw_sales.csv (${n} rows)`);
+  log('INFO', 'Ingestion', `Reading data from raw_sales.csv... ${raw.length} rows, ${Object.keys(raw[0]).length} columns`);
+  log('INFO', 'Ingestion', 'Data ingestion successful.');
+  $('#s-raw').textContent = raw.length.toLocaleString('en-ZA');
+  const isBad = x => !/^\d{4}-\d{2}-\d{2}$/.test(x['Order Date']) || !PRODUCTS.includes(x['Product']) || x['Region'] === '' || x['Total Sales'] === '' || x['Quantity'] < 0;
+  const bad = raw.filter(isBad);
+  $('#raw-sub').textContent = bad.length ? `${bad.length} rows with problems, first 8 shown` : 'first 8 rows';
+  table($('#t-raw'), bad.length ? bad : raw);
+}
+
+function validate() {
+  const validDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d));
+  issues = {
+    'missing or invalid order_date': raw.filter(x => !validDate(x['Order Date'])).length,
+    'inconsistent product names': raw.filter(x => !PRODUCTS.includes(x['Product'])).length,
+    'missing region': raw.filter(x => x['Region'] === '').length,
+    'missing total_sales': raw.filter(x => x['Total Sales'] === '').length,
+    'negative quantity': raw.filter(x => x['Quantity'] < 0).length
+  };
+  const total = Object.values(issues).reduce((a, b) => a + b, 0);
+  log('INFO', 'Validation', `Checked ${raw.length} rows against 5 rules.`);
+  if (!total) log('INFO', 'Validation', 'No data quality issues found.');
+  for (const [k, v] of Object.entries(issues)) if (v) log('WARNING', 'Validation', `${v} rows with ${k}`);
+}
+
+function transform() {
+  fixed = 0; dropped = 0; clean = [];
+  log('INFO', 'Transformation', 'Starting transformation process...');
+  log('INFO', 'Transformation', 'Column names standardized to snake_case.');
+  for (const x of raw) {
+    const d = x['Order Date'];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(new Date(d))) { dropped++; continue; }
+    let product = x['Product'].trim();
+    const match = PRODUCTS.find(p => p.toLowerCase() === product.toLowerCase());
+    if (product !== x['Product'] || match !== product) fixed++;
+    product = match || product;
+    let region = x['Region']; if (region === '') { region = 'Unknown'; fixed++; }
+    let qty = x['Quantity']; if (qty < 0) { qty = Math.abs(qty); fixed++; }
+    let total = x['Total Sales'];
+    const expected = +(qty * x['Unit Price']).toFixed(2);
+    if (total === '' || total !== expected) { total = expected; fixed++; }
+    clean.push({ order_date: d, product, region, quantity: qty, unit_price: x['Unit Price'], total_sales: total });
+  }
+  log(dropped ? 'WARNING' : 'INFO', 'Transformation', `Dropped ${dropped} rows with dates that could not be parsed.`);
+  log('INFO', 'Transformation', `Fixed ${fixed} values (trimmed names, filled regions, recalculated totals).`);
+  log('INFO', 'Transformation', 'Transformation complete.');
+  $('#s-fixed').textContent = fixed.toLocaleString('en-ZA');
+  $('#s-dropped').textContent = dropped.toLocaleString('en-ZA');
+}
+
+function load() {
+  log('INFO', 'Loading', `Connecting to sales.db`);
+  log('INFO', 'Loading', `Loaded ${clean.length} rows into table 'sales_clean' (replace).`);
+  const ms = (performance.now() - t0).toFixed(0);
+  log('DONE', 'Pipeline', `ETL pipeline finished in ${ms} ms.`);
+  const rev = clean.reduce((a, b) => a + b.total_sales, 0);
+  $('#s-rev').textContent = money(rev);
+  table($('#t-clean'), clean);
+  drawCharts();
+}
+
+function sumBy(key, keys) { const m = Object.fromEntries(keys.map(k => [k, 0])); clean.forEach(r => { m[r[key]] = (m[r[key]] || 0) + r.total_sales; }); return m; }
+
+function drawCharts() {
+  const ink = '#18211d', green = '#1e6b47', grid = '#e3e8e4';
+  Chart.defaults.font.family = 'Schibsted Grotesk, system-ui, sans-serif';
+  Chart.defaults.color = '#56625c';
+  const make = (id, data) => {
+    if (charts[id]) charts[id].destroy();
+    const labels = Object.keys(data).filter(k => data[k] > 0);
+    charts[id] = new Chart($(id), {
+      type: 'bar',
+      data: { labels, datasets: [{ data: labels.map(l => Math.round(data[l])), backgroundColor: labels.map(l => l === 'Unknown' ? '#a86a12' : green), borderRadius: 3, maxBarThickness: 46 }] },
+      options: { maintainAspectRatio: false, animation: { duration: 300 }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => money(c.raw) } } },
+        scales: { y: { grid: { color: grid }, ticks: { callback: v => 'R ' + (v / 1000) + 'k' } }, x: { grid: { display: false }, ticks: { color: ink } } } }
+    });
+  };
+  make('#c-region', sumBy('region', REGIONS));
+  make('#c-product', sumBy('product', PRODUCTS));
+}
+
+const STEPS = [extract, validate, transform, load];
+function markSteps() {
+  document.querySelectorAll('#steps li').forEach((li, i) => {
+    li.className = i < stage ? 'done' : i === stage ? 'active' : '';
+    li.querySelector('.tag').hidden = i >= stage;
+  });
+  $('#step').disabled = stage >= STEPS.length;
+  $('#all').disabled = stage >= STEPS.length;
+}
+function next() { if (stage < STEPS.length) { STEPS[stage](); stage++; markSteps(); } }
+function reset() {
+  stage = 0; raw = []; clean = [];
+  $('#log').innerHTML = ''; ['#s-raw', '#s-fixed', '#s-dropped', '#s-rev'].forEach(s => $(s).textContent = '–');
+  $('#raw-sub').textContent = 'first 8 rows';
+  $('#t-raw').innerHTML = '<p class="empty">Run the Extract step to see the raw data.</p>';
+  $('#t-clean').innerHTML = '<p class="empty">Run the Load step to see the clean table.</p>';
+  Object.values(charts).forEach(c => c.destroy()); charts = {};
+  markSteps();
+}
+$('#step').onclick = next;
+$('#all').onclick = () => { while (stage < STEPS.length) next(); };
+$('#reset').onclick = reset;
+$('#rows').onchange = $('#mess').onchange = reset;
+markSteps();
+</script>
+</body>
+</html>

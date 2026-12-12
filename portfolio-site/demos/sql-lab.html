@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SneakerData SQL Lab, Clement Joubert</title>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap"><a class="brand" href="../index.html">Clement Joubert</a><nav class="site-nav" aria-label="Main"><a href="../index.html#projects">All projects</a><a href="https://github.com/moneysignclem/Modern-AI-Innovation">Code</a></nav></div></header>
+
+<main>
+<div class="demo-head"><div class="wrap">
+  <a class="back" href="../index.html#projects">Back to projects</a>
+  <h1>SneakerData SQL Lab</h1>
+  <p class="lede">A sneaker store database with customers, shoes, orders and order items. Pick a report on the left or write your own query.</p>
+  <p class="honest">The original app uses the Gemini API to explain results. This version leaves the AI out and runs the SQL on a real SQLite engine in your browser, so every result is the actual output of the query. The data comes from the project's own seed script.</p>
+</div></div>
+
+<div class="demo-body"><div class="wrap layout">
+  <div class="stack-v">
+    <div class="panel">
+      <div class="panel-head">Reports</div>
+      <div id="reports"></div>
+    </div>
+    <div class="panel schema">
+      <div class="panel-head">Tables <span class="sub">click to expand</span></div>
+      <div id="schema"><p class="empty">Loading…</p></div>
+    </div>
+  </div>
+
+  <div class="stack-v">
+    <div class="panel">
+      <div class="panel-head">
+        <span id="q-title">Query</span>
+        <div class="toolbar">
+          <span class="msg"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run</span>
+          <button class="btn solid" id="run" disabled>Run query</button>
+        </div>
+      </div>
+      <label class="skip" for="sql">SQL query</label>
+      <textarea id="sql" class="editor" spellcheck="false"></textarea>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">Results <span id="status" class="msg" role="status">Starting the database…</span></div>
+      <div class="table-wrap" id="results"><p class="empty">Run a query to see results here.</p></div>
+    </div>
+  </div>
+</div></div>
+</main>
+
+<script src="../vendor/sql-wasm.js"></script>
+<script>
+const REPORTS = [{"title": "Top 5 customers by spend", "desc": "A simple join and aggregate. A good place to start.", "sql": "SELECT c.first_name || ' ' || c.last_name AS customer,\n       c.loyalty_tier,\n       COUNT(o.order_id) AS orders,\n       SUM(o.total_amount) AS total_spent\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nGROUP BY c.customer_id\nORDER BY total_spent DESC\nLIMIT 5;"}, {"title": "Brand Performance & Market Share", "desc": "Revenue, pairs sold and market share for each brand.", "sql": "SELECT \n    s.brand,\n    SUM(oi.quantity) AS total_pairs_sold,\n    SUM(oi.quantity * oi.price_per_unit) AS total_revenue,\n    ROUND(\n        (SUM(oi.quantity * oi.price_per_unit) * 100.0 / \n        (SELECT SUM(quantity * price_per_unit) FROM order_items)) , \n    2) AS market_share_percentage\nFROM \n    shoes s\nJOIN \n    order_items oi ON s.shoe_id = oi.shoe_id\nGROUP BY \n    s.brand\nORDER BY \n    total_revenue DESC;"}, {"title": "Customer Lifetime Value (CLV) by Tier", "desc": "Average and highest lifetime spend for each loyalty tier, using a subquery.", "sql": "SELECT \n    c.loyalty_tier,\n    COUNT(DISTINCT c.customer_id) as customer_count,\n    ROUND(AVG(customer_totals.lifetime_spend), 2) as avg_lifetime_value,\n    MAX(customer_totals.lifetime_spend) as max_single_customer_spend\nFROM \n    customers c\nJOIN (\n    SELECT \n        customer_id, \n        SUM(total_amount) as lifetime_spend\n    FROM \n        orders\n    GROUP BY \n        customer_id\n) customer_totals ON c.customer_id = customer_totals.customer_id\nGROUP BY \n    c.loyalty_tier\nORDER BY \n    avg_lifetime_value DESC;"}, {"title": "Size Depletion & Inventory Strategy", "desc": "Ranks shoe sizes by volume and by revenue with a CTE and window functions.", "sql": "WITH SizeSales AS (\n    SELECT \n        s.size,\n        SUM(oi.quantity) as total_sold,\n        SUM(oi.quantity * oi.price_per_unit) as revenue_generated\n    FROM \n        shoes s\nJOIN \n    order_items oi ON s.shoe_id = oi.shoe_id\nGROUP BY \n    s.size\n)\nSELECT \n    size,\n    total_sold,\n    revenue_generated,\n    RANK() OVER (ORDER BY total_sold DESC) as volume_rank,\n    RANK() OVER (ORDER BY revenue_generated DESC) as revenue_rank\nFROM \n    SizeSales\nORDER BY \n    volume_rank ASC\nLIMIT 10;"}, {"title": "Data check: orders with no items", "desc": "The kind of query I run at work to catch broken records before they cause trouble.", "sql": "-- Orders whose header has no matching line items\nSELECT o.order_id, o.order_date, o.total_amount\nFROM orders o\nLEFT JOIN order_items oi ON oi.order_id = o.order_id\nWHERE oi.order_item_id IS NULL;"}];
+const $ = s => document.querySelector(s);
+const sqlBox = $('#sql'), runBtn = $('#run'), statusEl = $('#status'), resultsEl = $('#results');
+let db;
+
+function setStatus(text, kind) { statusEl.textContent = text; statusEl.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+function renderReports() {
+  const wrap = $('#reports');
+  REPORTS.forEach((r, i) => {
+    const b = document.createElement('button');
+    b.className = 'list-btn';
+    b.setAttribute('aria-pressed', i === 0);
+    b.innerHTML = `${r.title}<small>${r.desc}</small>`;
+    b.onclick = () => pick(i);
+    wrap.appendChild(b);
+  });
+}
+
+function pick(i) {
+  document.querySelectorAll('#reports .list-btn').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+  $('#q-title').textContent = REPORTS[i].title;
+  sqlBox.value = REPORTS[i].sql;
+  if (db) run();
+}
+
+function renderSchema() {
+  const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")[0].values.map(v => v[0]);
+  $('#schema').innerHTML = tables.map(t => {
+    const cols = db.exec(`PRAGMA table_info(${t})`)[0].values;
+    const n = db.exec(`SELECT COUNT(*) FROM ${t}`)[0].values[0][0];
+    return `<details><summary>${t} <span style="font-weight:400;color:var(--muted)">(${n} rows)</span></summary><ul>${cols.map(c => `<li>${c[1]} <span style="opacity:.7">${c[2].toLowerCase()}</span></li>`).join('')}</ul></details>`;
+  }).join('');
+}
+
+const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function run() {
+  const q = sqlBox.value.trim();
+  if (!q) { setStatus('Type a query first.', 'err'); return; }
+  const t0 = performance.now();
+  try {
+    const res = db.exec(q);
+    const ms = (performance.now() - t0).toFixed(1);
+    if (!res.length) { resultsEl.innerHTML = '<p class="empty">The query ran but returned no rows.</p>'; setStatus(`0 rows in ${ms} ms`, 'ok'); return; }
+    const { columns, values } = res[res.length - 1];
+    const isNum = columns.map((_, c) => values.every(r => r[c] === null || typeof r[c] === 'number'));
+    resultsEl.innerHTML = `<table><thead><tr>${columns.map((c, i) => `<th class="${isNum[i] ? 'num' : ''}" scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+      values.map(r => `<tr>${r.map((v, i) => `<td class="${isNum[i] ? 'num' : ''}">${v === null ? '<span style="color:var(--muted)">null</span>' : esc(v)}</td>`).join('')}</tr>`).join('')
+    }</tbody></table>`;
+    setStatus(`${values.length} row${values.length === 1 ? '' : 's'} in ${ms} ms`, 'ok');
+  } catch (e) {
+    resultsEl.innerHTML = `<p class="empty">The database returned an error: <code>${esc(e.message)}</code>. Check the table and column names in the list on the left.</p>`;
+    setStatus('Query failed', 'err');
+  }
+}
+
+runBtn.onclick = run;
+sqlBox.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const s = sqlBox.selectionStart; sqlBox.setRangeText('    ', s, sqlBox.selectionEnd, 'end'); }
+});
+
+renderReports();
+$('#q-title').textContent = REPORTS[0].title;
+sqlBox.value = REPORTS[0].sql;
+
+(async () => {
+  try {
+    const [SQL, seed] = await Promise.all([
+      initSqlJs({ locateFile: f => '../vendor/' + f }),
+      fetch('../data/sneakers.sql').then(r => { if (!r.ok) throw new Error('seed file missing'); return r.text(); })
+    ]);
+    db = new SQL.Database();
+    db.exec(seed);
+    renderSchema();
+    runBtn.disabled = false;
+    setStatus('Database ready', 'ok');
+    run();
+  } catch (e) {
+    setStatus('The database could not start: ' + e.message + '. Try refreshing the page.', 'err');
+  }
+})();
+</script>
+</body>
+</html>
